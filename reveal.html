@@ -1,10 +1,10 @@
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Secret Angel Guardian | Reveal</title>
+
+<title>Secret Angel Guardian | Your Secret</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -14,7 +14,7 @@
 <style>
 :root {
     --bg: #080808;
-    --panel: #111;
+    --panel: #121212;
     --gold: #c6a66b;
     --white: #f5f3ef;
     --muted: #999;
@@ -29,7 +29,7 @@
 body {
     min-height: 100vh;
     background:
-        radial-gradient(ellipse at 50% 0%, #292015 0%, transparent 55%),
+        radial-gradient(ellipse at 50% 0%, #302516 0%, transparent 55%),
         var(--bg);
     color: var(--white);
     font-family: 'Manrope', sans-serif;
@@ -37,44 +37,49 @@ body {
     justify-content: center;
     align-items: center;
     padding: 25px;
-    overflow-x: hidden;
 }
 
 .container {
     width: 100%;
-    max-width: 520px;
+    max-width: 540px;
     text-align: center;
+    animation: fadeIn 1.2s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
 }
 
 .logo {
     color: var(--gold);
-    font-size: 12px;
+    font-size: 11px;
     letter-spacing: 6px;
     text-transform: uppercase;
-    margin-bottom: 30px;
+    margin-bottom: 35px;
 }
 
 h1 {
     font-family: 'Cormorant Garamond', serif;
-    font-size: clamp(48px, 10vw, 76px);
+    font-size: clamp(48px, 10vw, 78px);
     font-weight: 500;
-    line-height: 1;
-    margin-bottom: 15px;
+    line-height: .95;
+    margin-bottom: 18px;
 }
 
 .subtitle {
     color: var(--muted);
-    font-size: 13px;
-    letter-spacing: 1px;
-    margin-bottom: 40px;
+    font-size: 12px;
+    letter-spacing: 2px;
+    margin-bottom: 42px;
 }
 
 .card {
-    background: linear-gradient(145deg, #171717, #0d0d0d);
+    background: linear-gradient(145deg, #191919, #0d0d0d);
     border: 1px solid rgba(198,166,107,.25);
-    padding: 38px 30px;
-    border-radius: 5px;
-    box-shadow: 0 25px 80px rgba(0,0,0,.5);
+    padding: 42px 35px;
+    border-radius: 4px;
+    box-shadow: 0 25px 90px rgba(0,0,0,.5);
 }
 
 .label {
@@ -91,18 +96,19 @@ input {
     width: 100%;
     background: #090909;
     border: 1px solid #333;
-    padding: 16px;
+    padding: 17px;
     color: white;
     font-family: inherit;
     font-size: 14px;
     outline: none;
-    margin-bottom: 24px;
+    margin-bottom: 25px;
     border-radius: 2px;
     transition: .3s;
 }
 
 input:focus {
     border-color: var(--gold);
+    box-shadow: 0 0 15px rgba(198,166,107,.08);
 }
 
 button {
@@ -110,6 +116,355 @@ button {
     border: none;
     background: var(--gold);
     color: #100e0a;
-    padding: 17px;
+    padding: 18px;
     font-family: inherit;
-   
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: .3s;
+}
+
+button:hover {
+    background: #e0c18a;
+    transform: translateY(-2px);
+}
+
+button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.status {
+    min-height: 22px;
+    margin-top: 18px;
+    color: #d6a5a5;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.reveal-card {
+    margin-top: 30px;
+}
+
+.reveal-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 38px;
+    font-weight: 500;
+}
+
+.wheel {
+    width: 205px;
+    height: 205px;
+    margin: 35px auto;
+    border-radius: 50%;
+    border: 2px solid var(--gold);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    background:
+        radial-gradient(circle, #302516, #17120b 65%, #090909);
+    box-shadow:
+        0 0 40px rgba(198,166,107,.15),
+        inset 0 0 30px rgba(198,166,107,.12);
+}
+
+.wheel::before {
+    content: "";
+    position: absolute;
+    inset: 10px;
+    border: 1px solid rgba(198,166,107,.4);
+    border-radius: 50%;
+}
+
+.wheel::after {
+    content: "";
+    position: absolute;
+    inset: 20px;
+    border: 1px dashed rgba(198,166,107,.3);
+    border-radius: 50%;
+}
+
+.wheel-symbol {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 75px;
+    color: var(--gold);
+    z-index: 1;
+}
+
+.spinning {
+    animation: spin 1.2s linear infinite;
+}
+
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+.recipient-label {
+    color: var(--muted);
+    font-size: 10px;
+    letter-spacing: 3px;
+    margin-top: 20px;
+}
+
+.recipient {
+    color: var(--gold);
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(35px, 8vw, 48px);
+    margin: 18px 0;
+    overflow-wrap: anywhere;
+    animation: revealName 1.2s ease;
+}
+
+@keyframes revealName {
+    from {
+        opacity: 0;
+        transform: translateY(25px);
+        filter: blur(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+        filter: blur(0);
+    }
+}
+
+.note {
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.9;
+    margin-top: 25px;
+}
+
+.footer {
+    margin-top: 40px;
+    color: #666;
+    font-size: 9px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+}
+
+@media(max-width:480px) {
+    .card {
+        padding: 30px 22px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<main class="container">
+
+    <div class="logo">Secret Angel Guardian</div>
+
+    <h1>Your Secret<br>Awaits.</h1>
+
+    <p class="subtitle">A little mystery. A little magic.</p>
+
+    <section class="card" id="loginSection">
+
+        <label class="label" for="participantName">
+            Your Name
+        </label>
+
+        <input
+            id="participantName"
+            type="text"
+            placeholder="Enter your full name"
+            autocomplete="off"
+            maxlength="80"
+        >
+
+        <label class="label" for="participantPin">
+            Private Access Code
+        </label>
+
+        <input
+            id="participantPin"
+            type="password"
+            placeholder="Enter your private PIN"
+            autocomplete="off"
+            maxlength="64"
+        >
+
+        <button id="revealButton" onclick="startReveal()">
+            Reveal My Secret
+        </button>
+
+        <p class="status" id="status" role="status"></p>
+
+    </section>
+
+    <section class="card reveal-card hidden" id="revealSection">
+
+        <h2 class="reveal-title" id="revealHeading">
+            Discovering your secret...
+        </h2>
+
+        <div class="wheel" id="wheel">
+            <span class="wheel-symbol">✦</span>
+        </div>
+
+        <div id="resultSection" class="hidden">
+
+            <p class="recipient-label">
+                YOUR SECRET ANGEL RECIPIENT
+            </p>
+
+            <div class="recipient" id="recipientName"></div>
+
+            <p class="note">
+                Your secret is yours to keep.<br>
+                Don't reveal your assignment to anyone.
+            </p>
+
+        </div>
+
+    </section>
+
+    <div class="footer">
+        Made with a little Christmas magic
+    </div>
+
+</main>
+
+<script>
+"use strict";
+
+const SUPABASE_URL =
+    "https://rafqtvuqbocochtovglh.supabase.co";
+
+const SUPABASE_ANON_KEY =
+    "sb_publishable_wktRDHEgjqaLPcdQNktcGQ_ve4IUZnr";
+
+const db = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_ANON_KEY
+);
+
+let isProcessing = false;
+
+async function startReveal() {
+
+    if (isProcessing) return;
+
+    const name = document
+        .getElementById("participantName")
+        .value.trim();
+
+    const pin = document
+        .getElementById("participantPin")
+        .value.trim();
+
+    const status = document.getElementById("status");
+    const button = document.getElementById("revealButton");
+
+    if (!name || !pin) {
+        status.textContent =
+            "Please enter your name and private access code.";
+        return;
+    }
+
+    isProcessing = true;
+    button.disabled = true;
+    button.textContent = "VERIFYING...";
+    status.textContent = "Verifying your identity...";
+
+    try {
+
+        const { data, error } = await db.rpc(
+            "reveal_my_assignment",
+            {
+                p_name: name,
+                p_pin: pin
+            }
+        );
+
+        if (error) {
+            throw error;
+        }
+
+        if (!data || !data.success) {
+
+            status.textContent =
+                data?.error || "Unable to verify your details.";
+
+            button.disabled = false;
+            button.textContent = "REVEAL MY SECRET";
+            isProcessing = false;
+
+            return;
+        }
+
+        if (typeof data.recipient !== "string") {
+            throw new Error("Invalid reveal response.");
+        }
+
+        document
+            .getElementById("loginSection")
+            .classList.add("hidden");
+
+        document
+            .getElementById("revealSection")
+            .classList.remove("hidden");
+
+        const wheel = document.getElementById("wheel");
+
+        wheel.classList.add("spinning");
+
+        await new Promise(resolve => setTimeout(resolve, 5500));
+
+        wheel.classList.remove("spinning");
+
+        document.getElementById("revealHeading").textContent =
+            "Your secret has been revealed.";
+
+        document.getElementById("recipientName").textContent =
+            data.recipient;
+
+        document
+            .getElementById("resultSection")
+            .classList.remove("hidden");
+
+    } catch (error) {
+
+        console.error("Reveal error:", error);
+
+        status.textContent =
+            "Connection error. Please try again later.";
+
+        button.disabled = false;
+        button.textContent = "REVEAL MY SECRET";
+
+        isProcessing = false;
+    }
+}
+
+document
+    .getElementById("participantPin")
+    .addEventListener("keydown", event => {
+        if (event.key === "Enter") {
+            startReveal();
+        }
+    });
+
+document
+    .getElementById("participantName")
+    .addEventListener("keydown", event => {
+        if (event.key === "Enter") {
+            document.getElementById("participantPin").focus();
+        }
+    });
+</script>
+
+</body>
+</html>
