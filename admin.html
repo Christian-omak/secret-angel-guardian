@@ -368,18 +368,25 @@ async function generateDraw() {
 
     status.textContent = "Generating assignments...";
 
-    const { data, error } = await db.rpc(
-        "generate_secret_draw"
+    const { data, error } = await db.functions.invoke(
+        "admin-draw",
+        {
+            method: "POST"
+        }
     );
 
     if (error) {
-        status.textContent = error.message;
+        status.textContent = "Draw failed: " + error.message;
         return;
     }
 
-    status.textContent = data;
-}
+    if (!data || !data.success) {
+        status.textContent = data?.error || "Something went wrong.";
+        return;
+    }
 
+    status.textContent = data.message;
+}
 
 // Restore existing administrator session
 
