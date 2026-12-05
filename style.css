@@ -1,0 +1,162 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Manrope:wght@300;400;500;600;700&display=swap');
+
+:root {
+    --bg: #07140F;
+    --green: #10291D;
+    --green-light: #193D2B;
+    --gold: #D6B878;
+    --gold-light: #F2DDAA;
+    --white: #F7F4EC;
+    --muted: #A6B0A7;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    min-height: 100vh;
+    background:
+        radial-gradient(ellipse at 50% 40%, rgba(34, 83, 55, 0.35), transparent 65%),
+        var(--bg);
+    color: var(--white);
+    font-family: 'Manrope', sans-serif;
+    overflow-x: hidden;
+}
+
+/* Background decoration */
+
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.13;
+    background-image:
+        radial-gradient(1px 1px at 20% 30%, #fff, transparent),
+        radial-gradient(2px 2px at 70% 20%, var(--gold), transparent),
+        radial-gradient(1px 1px at 40% 80%, #fff, transparent),
+        radial-gradient(2px 2px at 85% 65%, var(--gold), transparent),
+        radial-gradient(1px 1px at 10% 75%, #fff, transparent);
+    background-size: 250px 250px;
+    z-index: -1;
+}
+
+/* Main layout */
+
+.hero {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 40px 20px;
+    position: relative;
+}
+
+.content {
+    max-width: 850px;
+    animation: fadeUp 1.2s ease forwards;
+}
+
+/* Small heading */
+
+.eyebrow {
+    color: var(--gold);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 6px;
+    margin-bottom: 30px;
+}
+
+/* Main title */
+
+h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(65px, 10vw, 115px);
+    font-weight: 500;
+    line-height: 0.85;
+    letter-spacing: -3px;
+    color: var(--white);
+}
+
+h1 span {
+    display: inline-block;
+    color: var(--gold);
+    font-style: italic;
+    margin-top: 15px;
+}
+
+/* Description */
+
+.description {
+    color: var(--muted);
+    font-size: 14px;
+    letter-spacing: 1px;
+    margin-top: 35px;
+    line-height: 1.8;
+    font-weight: 300;
+}
+
+/* Main button */
+
+button {
+    margin-top: 45px;
+    padding: 17px 38px;
+    background: linear-gradient(135deg, var(--gold-light), var(--gold));
+    border: 1px solid var(--gold-light);
+    border-radius: 3px;
+    color: #15251B;
+    font-family: 'Manrope', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.35s ease;
+}
+
+button:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 35px rgba(214, 184, 120, 0.25);
+    background: var(--white);
+}
+
+/* Decorative golden line */
+
+.content::before {
+    content: "";
+    display: block;
+    width: 65px;
+    height: 1px;
+    background: var(--gold);
+    margin: 0 auto 30px;
+    opacity: 0.8;
+}
+
+/* Animation */
+
+@keyframes fadeUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Mobile */
+
+@media (max-width: 600px) {
+    .eyebrow {
+        font-size: 9px;
+        letter
