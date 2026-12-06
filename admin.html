@@ -82,4 +82,479 @@ input[type=file] { padding:12px; }
     margin-top:15px;
 }
 
-#
+#dashboardContent { display:none; }
+
+.logout {
+    background:transparent;
+    color:var(--gold);
+    border:1px solid var(--gold);
+    width:auto!important;
+    padding:12px 20px;
+}
+
+.stats-grid {
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:15px;
+    margin-bottom:25px;
+}
+
+.stat-card {
+    background:rgba(255,255,255,.035);
+    border:1px solid rgba(214,184,120,.2);
+    padding:25px;
+    border-radius:8px;
+}
+
+.stat-card span {
+    color:var(--muted);
+    font-size:12px;
+    text-transform:uppercase;
+    letter-spacing:1px;
+}
+
+.stat-card strong {
+    display:block;
+    font-size:36px;
+    color:var(--gold);
+    margin-top:12px;
+    font-family:'Cormorant Garamond',serif;
+}
+
+.table-wrapper { overflow-x:auto; }
+
+table {
+    width:100%;
+    border-collapse:collapse;
+    min-width:400px;
+}
+
+th,td {
+    padding:15px;
+    text-align:left;
+    border-bottom:1px solid rgba(214,184,120,.15);
+}
+
+th {
+    color:var(--gold);
+    font-size:12px;
+    text-transform:uppercase;
+    letter-spacing:1px;
+}
+
+td { color:white; }
+
+.search-input { margin-top:10px; }
+
+#resultsPanel { display:none; }
+
+@media(max-width:650px) {
+    .stats-grid { grid-template-columns:1fr; }
+    .panel { padding:22px; }
+}
+</style>
+</head>
+
+<body>
+
+<main class="dashboard">
+
+<header class="dashboard-header">
+    <p class="eyebrow">SECRET ANGEL GUARDIAN</p>
+    <h1>Admin <span>Dashboard</span></h1>
+    <p>Manage participants and organize the secret draw.</p>
+</header>
+
+<section class="panel" id="loginPanel">
+    <h2>Administrator Login</h2>
+
+    <input type="email" id="email" placeholder="Administrator email">
+    <input type="password" id="password" placeholder="Password">
+
+    <button onclick="login()">Sign In</button>
+    <p class="status" id="loginStatus"></p>
+</section>
+
+<section id="dashboardContent">
+
+    <div class="stats-grid">
+
+        <div class="stat-card">
+            <span>Total Participants</span>
+            <strong id="totalParticipants">—</strong>
+        </div>
+
+        <div class="stat-card">
+            <span>Assignments Generated</span>
+            <strong id="totalAssignments">—</strong>
+        </div>
+
+        <div class="stat-card">
+            <span>Draw Status</span>
+            <strong id="drawState" style="font-size:25px">—</strong>
+        </div>
+
+    </div>
+
+    <div class="panel">
+        <h2>Participant Registration</h2>
+
+        <p class="status">
+            Upload a CSV file containing the names of your participants.
+            Each participant will receive a unique private access code.
+        </p>
+
+        <input type="file" id="csvFile" accept=".csv">
+
+        <button onclick="importParticipants()">Import Participants</button>
+
+        <p class="status" id="importStatus"></p>
+
+        <button class="secondary-button"
+            onclick="downloadPins()"
+            id="downloadButton"
+            style="display:none">
+            Download Private PIN List
+        </button>
+    </div>
+
+    <div class="panel">
+        <h2>Secret Draw</h2>
+
+        <p class="status">
+            Once all participants are imported, generate and lock their assignments.
+        </p>
+
+        <button onclick="generateDraw()">Generate & Lock Draw</button>
+
+        <p class="warning">
+            WARNING: This action is permanent. Do not proceed until every participant has been registered.
+        </p>
+
+        <p class="status" id="drawStatus"></p>
+    </div>
+
+    <div class="panel" id="resultsPanel">
+        <h2>Who Got Who?</h2>
+
+        <p class="status">
+            Private administrator view of all Secret Angel assignments.
+        </p>
+
+        <input
+            type="search"
+            id="searchResults"
+            class="search-input"
+            placeholder="Search participants..."
+            oninput="filterResults()">
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Participant</th>
+                        <th>Assigned Person</th>
+                    </tr>
+                </thead>
+
+                <tbody id="resultsTable"></tbody>
+            </table>
+        </div>
+
+        <p class="status" id="resultsStatus"></p>
+    </div>
+
+    <div class="panel">
+        <h2>Administration</h2>
+
+        <button class="secondary-button" onclick="refreshDashboard()">
+            Refresh Dashboard
+        </button>
+
+        <button class="secondary-button" onclick="logout()">
+            Sign Out
+        </button>
+    </div>
+
+</section>
+</main>
+
+<script>
+const SUPABASE_URL = "https://rafqtvuqbocochtovglh.supabase.co";
+
+const SUPABASE_ANON_KEY =
+"sb_publishable_wktRDHEgjqaLPcdQNktcGQ_ve4IUZnr";
+
+const db = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_ANON_KEY
+);
+
+let generatedPins = [];
+let allResults = [];
+
+async function login() {
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+    const status = document.getElementById("loginStatus");
+
+    status.textContent = "Signing in...";
+
+    const { error } = await db.auth.signInWithPassword({
+        email,
+        password
+    });
+
+    if (error) {
+        status.textContent = error.message;
+        return;
+    }
+
+    showDashboard();
+    await refreshDashboard();
+}
+
+function showDashboard() {
+    document.getElementById("loginPanel").style.display = "none";
+    document.getElementById("dashboardContent").style.display = "block";
+}
+
+async function logout() {
+    await db.auth.signOut();
+    location.reload();
+}
+
+async function getToken() {
+    const { data } = await db.auth.getSession();
+    return data.session?.access_token;
+}
+
+async function refreshDashboard() {
+    const status = document.getElementById("resultsStatus");
+    status.textContent = "Loading dashboard...";
+
+    const token = await getToken();
+
+    if (!token) {
+        status.textContent = "Please sign in again.";
+        return;
+    }
+
+    try {
+        const response = await fetch(
+            SUPABASE_URL + "/functions/v1/admin-overview",
+            {
+                method:"POST",
+                headers:{
+                    "Content-Type":"application/json",
+                    "Authorization":"Bearer " + token,
+                    "apikey":SUPABASE_ANON_KEY
+                }
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.error || "Unable to load dashboard.");
+        }
+
+        document.getElementById("totalParticipants").textContent =
+            data.totalParticipants;
+
+        document.getElementById("totalAssignments").textContent =
+            data.assignmentsGenerated;
+
+        document.getElementById("drawState").textContent =
+            data.isLocked ? "🔒 Locked" : "Not Generated";
+
+        allResults = data.results || [];
+
+        const resultsPanel = document.getElementById("resultsPanel");
+
+        if (data.isLocked) {
+            resultsPanel.style.display = "block";
+            renderResults(allResults);
+        } else {
+            resultsPanel.style.display = "none";
+        }
+
+        status.textContent = "Dashboard updated successfully.";
+
+    } catch (error) {
+        status.textContent = error.message;
+    }
+}
+
+function renderResults(results) {
+    const table = document.getElementById("resultsTable");
+
+    table.innerHTML = "";
+
+    if (!results.length) {
+        table.innerHTML =
+            '<tr><td colspan="2">No assignments found.</td></tr>';
+        return;
+    }
+
+    results.forEach(item => {
+        const row = document.createElement("tr");
+
+        const participant = document.createElement("td");
+        const assigned = document.createElement("td");
+
+        participant.textContent = item.participant;
+        assigned.textContent = item.assigned_to;
+
+        row.appendChild(participant);
+        row.appendChild(assigned);
+
+        table.appendChild(row);
+    });
+}
+
+function filterResults() {
+    const query = document.getElementById("searchResults")
+        .value.toLowerCase().trim();
+
+    const filtered = allResults.filter(item =>
+        item.participant.toLowerCase().includes(query) ||
+        item.assigned_to.toLowerCase().includes(query)
+    );
+
+    renderResults(filtered);
+}
+
+async function importParticipants() {
+    const file = document.getElementById("csvFile").files[0];
+    const status = document.getElementById("importStatus");
+
+    if (!file || !file.name.toLowerCase().endsWith(".csv")) {
+        status.textContent = "Please select a valid CSV file.";
+        return;
+    }
+
+    status.textContent = "Reading participants...";
+
+    const text = await file.text();
+
+    const names = text
+        .split(/\r?\n/)
+        .map(line => line.split(",")[0].trim())
+        .filter(Boolean);
+
+    const token = await getToken();
+
+    if (!token) {
+        status.textContent = "Please sign in again.";
+        return;
+    }
+
+    status.textContent = "Importing participants...";
+
+    try {
+        const response = await fetch(
+            SUPABASE_URL + "/functions/v1/admin-import",
+            {
+                method:"POST",
+                headers:{
+                    "Content-Type":"application/json",
+                    "Authorization":"Bearer " + token,
+                    "apikey":SUPABASE_ANON_KEY
+                },
+                body:JSON.stringify({names})
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.error || "Import failed.");
+        }
+
+        generatedPins = result.participants || [];
+
+        status.textContent =
+            result.total + " participants imported successfully!";
+
+        document.getElementById("downloadButton").style.display = "block";
+
+        await refreshDashboard();
+
+    } catch(error) {
+        status.textContent = error.message;
+    }
+}
+
+function downloadPins() {
+    if (!generatedPins.length) return;
+
+    const rows = [
+        ["Participant","Private Access Code"],
+        ...generatedPins.map(p => [
+            p.display_name || p.participant_name,
+            p.access_code
+        ])
+    ];
+
+    const csv = rows.map(row =>
+        row.map(value =>
+            '"' + String(value ?? "").replace(/"/g,'""') + '"'
+        ).join(",")
+    ).join("\n");
+
+    const blob = new Blob([csv], {
+        type:"text/csv;charset=utf-8;"
+    });
+
+    const link = document.createElement("a");
+
+    link.href = URL.createObjectURL(blob);
+    link.download = "secret-guardian-private-pins.csv";
+    link.click();
+
+    URL.revokeObjectURL(link.href);
+}
+
+async function generateDraw() {
+    const status = document.getElementById("drawStatus");
+
+    if (!confirm(
+        "Are you absolutely sure? All assignments will be generated and locked permanently."
+    )) return;
+
+    status.textContent = "Generating assignments...";
+
+    const { data, error } = await db.functions.invoke(
+        "admin-draw",
+        { method:"POST" }
+    );
+
+    if (error) {
+        status.textContent = "Draw failed: " + error.message;
+        return;
+    }
+
+    if (!data || !data.success) {
+        status.textContent = data?.error || "Something went wrong.";
+        return;
+    }
+
+    status.textContent = data.message;
+
+    await refreshDashboard();
+}
+
+(async function initialize() {
+    const { data } = await db.auth.getSession();
+
+    if (data.session) {
+        showDashboard();
+        await refreshDashboard();
+    }
+})();
+</script>
+
+</body>
+</html>
+```
