@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -126,7 +125,7 @@ input[type=file] { padding:12px; }
 table {
     width:100%;
     border-collapse:collapse;
-    min-width:400px;
+    min-width:550px;
 }
 
 th,td {
@@ -238,14 +237,14 @@ td { color:white; }
         <h2>Who Got Who?</h2>
 
         <p class="status">
-            Private administrator view of all Secret Angel assignments.
+            Private administrator view. Assigned persons are displayed only after the corresponding participant reveals their assignment.
         </p>
 
         <input
             type="search"
             id="searchResults"
             class="search-input"
-            placeholder="Search participants..."
+            placeholder="Search participants or reveal status..."
             oninput="filterResults()">
 
         <div class="table-wrapper">
@@ -254,6 +253,7 @@ td { color:white; }
                     <tr>
                         <th>Participant</th>
                         <th>Assigned Person</th>
+                        <th>Reveal Status</th>
                     </tr>
                 </thead>
 
@@ -356,210 +356,4 @@ async function refreshDashboard() {
         const data = await response.json();
 
         if (!response.ok || !data.success) {
-            throw new Error(data.error || "Unable to load dashboard.");
-        }
-
-        document.getElementById("totalParticipants").textContent =
-            data.totalParticipants;
-
-        document.getElementById("totalAssignments").textContent =
-            data.assignmentsGenerated;
-
-        document.getElementById("drawState").textContent =
-            data.isLocked ? "🔒 Locked" : "Not Generated";
-
-        allResults = data.results || [];
-
-        const resultsPanel = document.getElementById("resultsPanel");
-
-        if (data.isLocked) {
-            resultsPanel.style.display = "block";
-            renderResults(allResults);
-        } else {
-            resultsPanel.style.display = "none";
-        }
-
-        status.textContent = "Dashboard updated successfully.";
-
-    } catch (error) {
-        status.textContent = error.message;
-    }
-}
-
-function renderResults(results) {
-    const table = document.getElementById("resultsTable");
-
-    table.innerHTML = "";
-
-    if (!results.length) {
-        table.innerHTML =
-            '<tr><td colspan="2">No assignments found.</td></tr>';
-        return;
-    }
-
-    results.forEach(item => {
-        const row = document.createElement("tr");
-
-        const participant = document.createElement("td");
-        const assigned = document.createElement("td");
-
-        participant.textContent = item.participant;
-        assigned.textContent = item.assigned_to;
-
-        row.appendChild(participant);
-        row.appendChild(assigned);
-
-        table.appendChild(row);
-    });
-}
-
-function filterResults() {
-    const query = document.getElementById("searchResults")
-        .value.toLowerCase().trim();
-
-    const filtered = allResults.filter(item =>
-        item.participant.toLowerCase().includes(query) ||
-        item.assigned_to.toLowerCase().includes(query)
-    );
-
-    renderResults(filtered);
-}
-
-async function importParticipants() {
-    const file = document.getElementById("csvFile").files[0];
-    const status = document.getElementById("importStatus");
-
-    if (!file || !file.name.toLowerCase().endsWith(".csv")) {
-        status.textContent = "Please select a valid CSV file.";
-        return;
-    }
-
-    status.textContent = "Reading participants...";
-
-    const text = await file.text();
-
-    const names = text
-        .split(/\r?\n/)
-        .map(line => line.split(",")[0].trim())
-        .filter(Boolean);
-
-    const token = await getToken();
-
-    if (!token) {
-        status.textContent = "Please sign in again.";
-        return;
-    }
-
-    status.textContent = "Importing participants...";
-
-    try {
-        const response = await fetch(
-            SUPABASE_URL + "/functions/v1/admin-import",
-            {
-                method:"POST",
-                headers:{
-                    "Content-Type":"application/json",
-                    "Authorization":"Bearer " + token,
-                    "apikey":SUPABASE_ANON_KEY
-                },
-                body:JSON.stringify({names})
-            }
-        );
-
-        const result = await response.json();
-
-        if (!response.ok) {
-            throw new Error(result.error || "Import failed.");
-        }
-
-        generatedPins = result.participants || [];
-
-        status.textContent =
-            result.total + " participants imported successfully!";
-
-        document.getElementById("downloadButton").style.display = "block";
-
-        await refreshDashboard();
-
-    } catch(error) {
-        status.textContent = error.message;
-    }
-}
-
-function downloadPins() {
-    if (!generatedPins.length) return;
-
-    const content = [
-        "========================================",
-        "       SECRET ANGEL GUARDIAN",
-        "          PRIVATE PIN LIST",
-        "========================================",
-        "",
-        ...generatedPins.flatMap((p, index) => [
-            `${index + 1}. ${p.display_name || p.participant_name}`,
-            `PIN: ${p.access_code}`,
-            ""
-        ]),
-        "========================================",
-        "Keep these PINs private.",
-        "========================================"
-    ].join("\r\n");
-
-    const blob = new Blob([content], {
-        type: "text/plain;charset=utf-8"
-    });
-
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-
-    link.href = url;
-    link.download = "secret-guardian-private-pins.txt";
-
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-
-    URL.revokeObjectURL(url);
-}
-async function generateDraw() {
-    const status = document.getElementById("drawStatus");
-
-    if (!confirm(
-        "Are you absolutely sure? All assignments will be generated and locked permanently."
-    )) return;
-
-    status.textContent = "Generating assignments...";
-
-    const { data, error } = await db.functions.invoke(
-        "admin-draw",
-        { method:"POST" }
-    );
-
-    if (error) {
-        status.textContent = "Draw failed: " + error.message;
-        return;
-    }
-
-    if (!data || !data.success) {
-        status.textContent = data?.error || "Something went wrong.";
-        return;
-    }
-
-    status.textContent = data.message;
-
-    await refreshDashboard();
-}
-
-(async function initialize() {
-    const { data } = await db.auth.getSession();
-
-    if (data.session) {
-        showDashboard();
-        await refreshDashboard();
-    }
-})();
-</script>
-
-</body>
-</html>
-```
+            throw new Error(data.error || "Unable to
