@@ -1,406 +1,85 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Dashboard | Secret Angel Guardian</title>
-
-    <link rel="stylesheet" href="style.css">
-
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-    <style>
-        body {
-            min-height: 100vh;
-        }
-
-        .dashboard {
-            width: min(950px, 92%);
-            margin: auto;
-            padding: 60px 0;
-        }
-
-        .dashboard-header {
-            margin-bottom: 45px;
-            border-bottom: 1px solid rgba(214,184,120,.25);
-            padding-bottom: 25px;
-        }
-
-        .dashboard-header h1 {
-            font-size: clamp(42px, 7vw, 70px);
-            line-height: 1;
-        }
-
-        .dashboard-header p {
-            color: var(--muted);
-            margin-top: 15px;
-        }
-
-        .panel {
-            background: rgba(255,255,255,.035);
-            border: 1px solid rgba(214,184,120,.2);
-            padding: 30px;
-            margin-bottom: 25px;
-            border-radius: 8px;
-        }
-
-        .panel h2 {
-            font-family: 'Cormorant Garamond', serif;
-            color: var(--gold);
-            font-size: 32px;
-            margin-bottom: 20px;
-        }
-
-        input, textarea {
-            width: 100%;
-            padding: 15px;
-            background: #102019;
-            border: 1px solid rgba(214,184,120,.3);
-            color: white;
-            border-radius: 4px;
-            margin-bottom: 15px;
-            font-family: 'Manrope', sans-serif;
-        }
-
-        input[type="file"] {
-            padding: 12px;
-        }
-
-        .panel button {
-            margin-top: 10px;
-            width: 100%;
-        }
-
-        .secondary-button {
-            background: transparent;
-            color: var(--gold);
-            border: 1px solid var(--gold);
-        }
-
-        .status {
-            margin-top: 18px;
-            color: var(--muted);
-            font-size: 13px;
-            line-height: 1.7;
-            overflow-wrap: anywhere;
-        }
-
-        .warning {
-            color: #e6b978;
-            font-size: 12px;
-            line-height: 1.7;
-            margin-top: 15px;
-        }
-
-        #dashboardContent {
-            display: none;
-        }
-
-        .logout {
-            background: transparent;
-            color: var(--gold);
-            border: 1px solid var(--gold);
-            width: auto !important;
-            padding: 12px 20px;
-        }
-
-        @media(max-width:600px) {
-            .panel {
-                padding: 22px;
-            }
-        }
-    </style>
-</head>
-
-<body>
-
-<main class="dashboard">
-
-    <header class="dashboard-header">
-        <p class="eyebrow">SECRET ANGEL GUARDIAN</p>
-        <h1>Admin <span>Dashboard</span></h1>
-        <p>Manage participants and organize the secret draw.</p>
-    </header>
-
-    <!-- LOGIN -->
-
-    <section class="panel" id="loginPanel">
-
-        <h2>Administrator Login</h2>
-
-        <input
-            type="email"
-            id="email"
-            placeholder="Administrator email"
-        >
-
-        <input
-            type="password"
-            id="password"
-            placeholder="Password"
-        >
-
-        <button onclick="login()">Sign In</button>
-
-        <p class="status" id="loginStatus"></p>
-
-    </section>
-
-
-    <!-- DASHBOARD -->
-
-    <section id="dashboardContent">
-
-        <div class="panel">
-
-            <h2>Participant Registration</h2>
-
-            <p class="status">
-                Upload a CSV file containing the names of your participants.
-                Each participant will receive a unique private access code.
-            </p>
-
-            <input
-                type="file"
-                id="csvFile"
-                accept=".csv"
-            >
-
-            <button onclick="importParticipants()">
-                Import Participants
-            </button>
-
-            <p class="status" id="importStatus"></p>
-
-            <button
-                class="secondary-button"
-                onclick="downloadPins()"
-                id="downloadButton"
-                style="display:none;"
-            >
-                Download Private PIN List
-            </button>
-
-        </div>
-
-
-        <div class="panel">
-
-            <h2>Secret Draw</h2>
-
-            <p class="status">
-                Once all participants are imported, generate and lock
-                their assignments.
-            </p>
-
-            <button onclick="generateDraw()">
-                Generate & Lock Draw
-            </button>
-
-            <p class="warning">
-                WARNING: This action is permanent.
-                Do not proceed until every participant has been registered.
-            </p>
-
-            <p class="status" id="drawStatus"></p>
-
-        </div>
-
-
-        <div class="panel">
-
-            <h2>Administration</h2>
-
-            <button class="secondary-button" onclick="logout()">
-                Sign Out
-            </button>
-
-        </div>
-
-    </section>
-
-</main>
-
-
-<script>
-const SUPABASE_URL = "https://rafqtvuqbocochtovglh.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_wktRDHEgjqaLPcdQNktcGQ_ve4IUZnr";
-
-const db = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_ANON_KEY
-);
-
-let generatedPins = [];
-
-async function login() {
-
-    const email = document.getElementById("email").value;
-    const password = document.getElementById("password").value;
-
-    const status = document.getElementById("loginStatus");
-
-    status.textContent = "Signing in...";
-
-    const { data, error } = await db.auth.signInWithPassword({
-        email,
-        password
-    });
-
-    if (error) {
-        status.textContent = error.message;
-        return;
-    }
-
-    showDashboard();
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Dashboard | Secret Angel Guardian</title>
+
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+body { min-height:100vh; }
+
+.dashboard {
+    width:min(1100px,92%);
+    margin:auto;
+    padding:60px 0;
 }
 
-function showDashboard() {
-    document.getElementById("loginPanel").style.display = "none";
-    document.getElementById("dashboardContent").style.display = "block";
+.dashboard-header {
+    margin-bottom:40px;
+    border-bottom:1px solid rgba(214,184,120,.25);
+    padding-bottom:25px;
 }
 
-async function logout() {
-    await db.auth.signOut();
-    location.reload();
+.dashboard-header h1 {
+    font-size:clamp(42px,7vw,70px);
+    line-height:1;
 }
 
-async function importParticipants() {
+.dashboard-header p { color:var(--muted); margin-top:15px; }
 
-    const file = document.getElementById("csvFile").files[0];
-    const status = document.getElementById("importStatus");
-
-    if (!file) {
-        status.textContent = "Please select a CSV file.";
-        return;
-    }
-
-    if (!file.name.toLowerCase().endsWith(".csv")) {
-        status.textContent = "Please upload a CSV file.";
-        return;
-    }
-
-    status.textContent = "Reading participants...";
-
-    const text = await file.text();
-
-    const names = text
-        .split(/\r?\n/)
-        .map(line => line.split(",")[0].trim())
-        .filter(Boolean);
-
-    const token = (await db.auth.getSession()).data.session?.access_token;
-
-    if (!token) {
-        status.textContent = "Please sign in again.";
-        return;
-    }
-
-    status.textContent = "Importing participants...";
-
-    const response = await fetch(
-        SUPABASE_URL + "/functions/v1/admin-import",
-        {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "Authorization": "Bearer " + token,
-                "apikey": SUPABASE_ANON_KEY
-            },
-            body: JSON.stringify({ names })
-        }
-    );
-
-    const result = await response.json();
-
-    if (!response.ok) {
-        status.textContent = result.error || "Import failed.";
-        return;
-    }
-
-    generatedPins = result.participants;
-
-    status.textContent =
-        result.total + " participants imported successfully!";
-
-    document.getElementById("downloadButton").style.display = "block";
+.panel {
+    background:rgba(255,255,255,.035);
+    border:1px solid rgba(214,184,120,.2);
+    padding:30px;
+    margin-bottom:25px;
+    border-radius:8px;
 }
 
-function downloadPins() {
-
-    if (!generatedPins.length) return;
-
-    const rows = [
-        ["Participant", "Private Access Code"],
-        ...generatedPins.map(p => [
-            p.participant_name,
-            p.access_code
-        ])
-    ];
-
-    const csv = rows
-        .map(row => row.map(value =>
-            '"' + String(value).replace(/"/g, '""') + '"'
-        ).join(","))
-        .join("\n");
-
-    const blob = new Blob([csv], {
-        type: "text/csv;charset=utf-8;"
-    });
-
-    const link = document.createElement("a");
-
-    link.href = URL.createObjectURL(blob);
-    link.download = "secret-guardian-private-pins.csv";
-
-    link.click();
-
-    URL.revokeObjectURL(link.href);
+.panel h2 {
+    font-family:'Cormorant Garamond',serif;
+    color:var(--gold);
+    font-size:32px;
+    margin-bottom:20px;
 }
 
-async function generateDraw() {
-
-    const status = document.getElementById("drawStatus");
-
-    if (!confirm(
-        "Are you absolutely sure? All assignments will be generated and locked permanently."
-    )) return;
-
-    status.textContent = "Generating assignments...";
-
-    const { data, error } = await db.functions.invoke(
-        "admin-draw",
-        {
-            method: "POST"
-        }
-    );
-
-    if (error) {
-        status.textContent = "Draw failed: " + error.message;
-        return;
-    }
-
-    if (!data || !data.success) {
-        status.textContent = data?.error || "Something went wrong.";
-        return;
-    }
-
-    status.textContent = data.message;
+input {
+    width:100%;
+    padding:15px;
+    background:#102019;
+    border:1px solid rgba(214,184,120,.3);
+    color:white;
+    border-radius:4px;
+    margin-bottom:15px;
+    font-family:'Manrope',sans-serif;
 }
 
-// Restore existing administrator session
+input[type=file] { padding:12px; }
 
-(async function initialize() {
+.panel button { margin-top:10px; width:100%; }
 
-    const { data } = await db.auth.getSession();
+.secondary-button {
+    background:transparent;
+    color:var(--gold);
+    border:1px solid var(--gold);
+}
 
-    if (data.session) {
-        showDashboard();
-    }
+.status {
+    margin-top:18px;
+    color:var(--muted);
+    font-size:13px;
+    line-height:1.7;
+    overflow-wrap:anywhere;
+}
 
-})();
+.warning {
+    color:#e6b978;
+    font-size:12px;
+    line-height:1.7;
+    margin-top:15px;
+}
 
-</script>
-
-</body>
-</html>
+#
