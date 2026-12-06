@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -82,14 +83,6 @@ input[type=file] { padding:12px; }
 }
 
 #dashboardContent { display:none; }
-
-.logout {
-    background:transparent;
-    color:var(--gold);
-    border:1px solid var(--gold);
-    width:auto!important;
-    padding:12px 20px;
-}
 
 .stats-grid {
     display:grid;
@@ -293,62 +286,85 @@ const db = window.supabase.createClient(
 let generatedPins = [];
 let allResults = [];
 
+
+/* ADMIN LOGIN */
+
 async function login() {
     const email = document.getElementById("email").value.trim();
     const password = document.getElementById("password").value;
     const status = document.getElementById("loginStatus");
 
-    status.textContent = "Signing in...";
-
-    const { error } = await db.auth.signInWithPassword({
-        email,
-        password
-    });
-
-    if (error) {
-        status.textContent = error.message;
+    if (!email || !password) {
+        status.textContent = "Please enter your email and password.";
         return;
     }
 
-    showDashboard();
-    await refreshDashboard();
+    status.textContent = "Signing in...";
+
+    try {
+        const { error } = await db.auth.signInWithPassword({
+            email,
+            password
+        });
+
+        if (error) {
+            status.textContent = error.message;
+            return;
+        }
+
+        showDashboard();
+        await refreshDashboard();
+
+    } catch (error) {
+        status.textContent = error.message || "Login failed.";
+    }
 }
+
 
 function showDashboard() {
     document.getElementById("loginPanel").style.display = "none";
     document.getElementById("dashboardContent").style.display = "block";
 }
 
+
+/* LOGOUT */
+
 async function logout() {
     await db.auth.signOut();
     location.reload();
 }
+
+
+/* AUTHENTICATION TOKEN */
 
 async function getToken() {
     const { data } = await db.auth.getSession();
     return data.session?.access_token;
 }
 
+
+/* REFRESH DASHBOARD */
+
 async function refreshDashboard() {
     const status = document.getElementById("resultsStatus");
     status.textContent = "Loading dashboard...";
 
-    const token = await getToken();
-
-    if (!token) {
-        status.textContent = "Please sign in again.";
-        return;
-    }
-
     try {
+        const token = await getToken();
+
+        if (!token) {
+            status.textContent = "Please sign in again.";
+            return;
+        }
+
         const response = await fetch(
             SUPABASE_URL + "/functions/v1/admin-overview",
             {
-                method:"POST",
-                headers:{
-                    "Content-Type":"application/json",
-                    "Authorization":"Bearer " + token,
-                    "apikey":SUPABASE_ANON_KEY
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": "Bearer " + token,
+                    "apikey": SUPABASE_ANON_KEY
                 }
             }
         );
@@ -356,4 +372,284 @@ async function refreshDashboard() {
         const data = await response.json();
 
         if (!response.ok || !data.success) {
-            throw new Error(data.error || "Unable to
+            throw new Error(data.error || "Unable to load dashboard.");
+        }
+
+        document.getElementById("totalParticipants").textContent =
+            data.totalParticipants ?? 0;
+
+        document.getElementById("totalAssignments").textContent =
+            data.assignmentsGenerated ?? 0;
+
+        document.getElementById("drawState").textContent =
+            data.isLocked ? "Locked" : "Not Generated";
+
+        const resultsPanel = document.getElementById("resultsPanel");
+
+        if (data.isLocked) {
+            resultsPanel.style.display = "block";
+            allResults = data.results || [];
+            renderResults(allResults);
+        } else {
+            resultsPanel.style.display = "none";
+            allResults = [];
+        }
+
+        status.textContent = "Dashboard updated successfully.";
+
+    } catch (error) {
+        status.textContent = error.message;
+        console.error("Dashboard error:", error);
+    }
+}
+
+
+/* RENDER RESULTS */
+
+function renderResults(results) {
+    const table = document.getElementById("resultsTable");
+
+    table.innerHTML = "";
+
+    if (!results || results.length === 0) {
+        table.innerHTML = `
+            <tr>
+                <td colspan="3">No assignments available.</td>
+            </tr>
+        `;
+        return;
+    }
+
+    results.forEach(item => {
+        const revealed = item.is_revealed === true;
+
+        const row = document.createElement("tr");
+
+        const participantCell = document.createElement("td");
+        participantCell.textContent = item.participant || "Unknown";
+
+        const assignmentCell = document.createElement("td");
+        assignmentCell.textContent = revealed
+            ? (item.assigned_to || "Unknown")
+            : "Hidden";
+
+        const statusCell = document.createElement("td");
+        statusCell.textContent = revealed
+            ? "Revealed"
+            : "Not Revealed";
+
+        row.appendChild(participantCell);
+        row.appendChild(assignmentCell);
+        row.appendChild(statusCell);
+
+        table.appendChild(row);
+    });
+}
+
+
+/* SEARCH RESULTS */
+
+function filterResults() {
+    const query = document.getElementById("searchResults")
+        .value.toLowerCase().trim();
+
+    const filtered = allResults.filter(item =>
+        (item.participant || "").toLowerCase().includes(query) ||
+        (item.assigned_to || "").toLowerCase().includes(query) ||
+        (item.is_revealed ? "revealed" : "not revealed").includes(query)
+    );
+
+    renderResults(filtered);
+}
+
+
+/* IMPORT PARTICIPANTS */
+
+async function importParticipants() {
+    const fileInput = document.getElementById("csvFile");
+    const status = document.getElementById("importStatus");
+    const button = document.getElementById("downloadButton");
+
+    if (!fileInput.files.length) {
+        status.textContent = "Please select a CSV file first.";
+        return;
+    }
+
+    status.textContent = "Importing participants...";
+    button.style.display = "none";
+
+    try {
+        const file = fileInput.files[0];
+        const text = await file.text();
+
+        const names = text
+            .split(/\r?\n/)
+            .map(line => {
+                const firstColumn = line.split(",")[0] || "";
+                return firstColumn.trim().replace(/^"|"$/g, "");
+            })
+            .filter(name => name.length > 0);
+
+        if (
+            names.length > 0 &&
+            ["name", "names", "participant", "participants"]
+                .includes(names[0].toLowerCase())
+        ) {
+            names.shift();
+        }
+
+        if (names.length < 2) {
+            status.textContent =
+                "Please include at least two participant names.";
+            return;
+        }
+
+        const token = await getToken();
+
+        if (!token) {
+            status.textContent = "Please sign in again.";
+            return;
+        }
+
+        const response = await fetch(
+            SUPABASE_URL + "/functions/v1/admin-import",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": "Bearer " + token,
+                    "apikey": SUPABASE_ANON_KEY
+                },
+                body: JSON.stringify({ names })
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(result.error || "Could not import participants.");
+        }
+
+        generatedPins = result.participants || [];
+
+        status.textContent =
+            `Successfully imported ${result.total ?? generatedPins.length} participants.`;
+
+        if (generatedPins.length > 0) {
+            button.style.display = "block";
+        }
+
+        await refreshDashboard();
+
+    } catch (error) {
+        status.textContent = error.message;
+        console.error("Import error:", error);
+    }
+}
+
+
+/* DOWNLOAD PRIVATE PIN LIST */
+
+function downloadPins() {
+    if (!generatedPins.length) {
+        alert("There are no PINs available to download.");
+        return;
+    }
+
+    let content =
+        "SECRET ANGEL GUARDIAN\r\n" +
+        "PRIVATE PIN LIST\r\n" +
+        "==============================\r\n\r\n";
+
+    generatedPins.forEach((p, index) => {
+        const name = p.display_name ||
+                     p.participant_name ||
+                     p.name ||
+                     "Unknown";
+
+        const pin = p.access_code || p.pin || "";
+
+        content +=
+            `${index + 1}. ${name}\r\n` +
+            `PIN: ${pin}\r\n\r\n`;
+    });
+
+    content += "Keep these PINs private.";
+
+    const blob = new Blob(
+        [content],
+        { type: "text/plain;charset=utf-8" }
+    );
+
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "secret-guardian-private-pins.txt";
+
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    URL.revokeObjectURL(url);
+}
+
+
+/* GENERATE AND LOCK DRAW */
+
+async function generateDraw() {
+    const status = document.getElementById("drawStatus");
+
+    const confirmed = confirm(
+        "Are you sure you want to generate and permanently lock the Secret Angel draw?"
+    );
+
+    if (!confirmed) return;
+
+    status.textContent = "Generating and locking the draw...";
+
+    try {
+        const { data, error } = await db.functions.invoke(
+            "admin-draw",
+            {
+                method: "POST"
+            }
+        );
+
+        if (error) {
+            throw error;
+        }
+
+        if (!data || !data.success) {
+            throw new Error(
+                data?.error || "Could not generate the draw."
+            );
+        }
+
+        status.textContent =
+            "The Secret Angel draw has been generated and locked successfully!";
+
+        await refreshDashboard();
+
+    } catch (error) {
+        status.textContent = error.message;
+        console.error("Draw error:", error);
+    }
+}
+
+
+/* MAKE FUNCTIONS AVAILABLE TO HTML BUTTONS */
+
+window.login = login;
+window.logout = logout;
+window.refreshDashboard = refreshDashboard;
+window.importParticipants = importParticipants;
+window.downloadPins = downloadPins;
+window.generateDraw = generateDraw;
+window.filterResults = filterResults;
+
+</script>
+
+</body>
+</html>
+```
