@@ -489,33 +489,38 @@ async function importParticipants() {
 function downloadPins() {
     if (!generatedPins.length) return;
 
-    const rows = [
-        ["Participant","Private Access Code"],
-        ...generatedPins.map(p => [
-            p.display_name || p.participant_name,
-            p.access_code
-        ])
-    ];
+    const content = [
+        "========================================",
+        "       SECRET ANGEL GUARDIAN",
+        "          PRIVATE PIN LIST",
+        "========================================",
+        "",
+        ...generatedPins.flatMap((p, index) => [
+            `${index + 1}. ${p.display_name || p.participant_name}`,
+            `PIN: ${p.access_code}`,
+            ""
+        ]),
+        "========================================",
+        "Keep these PINs private.",
+        "========================================"
+    ].join("\r\n");
 
-    const csv = rows.map(row =>
-        row.map(value =>
-            '"' + String(value ?? "").replace(/"/g,'""') + '"'
-        ).join(",")
-    ).join("\n");
-
-    const blob = new Blob([csv], {
-        type:"text/csv;charset=utf-8;"
+    const blob = new Blob([content], {
+        type: "text/plain;charset=utf-8"
     });
 
+    const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
 
-    link.href = URL.createObjectURL(blob);
-    link.download = "secret-guardian-private-pins.csv";
+    link.href = url;
+    link.download = "secret-guardian-private-pins.txt";
+
+    document.body.appendChild(link);
     link.click();
+    document.body.removeChild(link);
 
-    URL.revokeObjectURL(link.href);
+    URL.revokeObjectURL(url);
 }
-
 async function generateDraw() {
     const status = document.getElementById("drawStatus");
 
